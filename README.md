@@ -30,8 +30,8 @@ Project **yugi-hq** (Mumbai, `kmxzzfgtukywvtrnjrei`) is created, the tables and 
 One step is left: **Authentication → Sign In / Providers → Third-Party Auth → Add provider → Clerk**, then paste the Clerk domain from step 1.
 https://supabase.com/dashboard/project/kmxzzfgtukywvtrnjrei/auth/third-party
 
-### 3. AI assistant (optional)
-Create a key at https://console.anthropic.com. Without one, everything else still works.
+### 3. AI (Claude): nothing to set up on Vercel
+The Claude agent, day plan, skill roadmaps and QR agent call Claude through **Vercel AI Gateway** (`anthropic/claude-sonnet-5.5`). On Vercel the app signs in to the gateway automatically, so no key is needed. Usage comes out of your Vercel AI Gateway credits (Vercel → AI Gateway shows the balance; free credits may ask for a card on file). To use your own Anthropic key instead, set `ANTHROPIC_API_KEY`.
 
 ### 4. Run locally
 ```bash
@@ -65,7 +65,7 @@ Email and file text that the assistant reads is sent to Anthropic's API to write
 
 ## Claude QR agent
 When someone scans your QR, a Claude agent chats with them for you: it says hello, learns who they are, what they're building and how to reach them, answers simple questions from your card, and saves them to your Contacts with a short summary ("Chatted with your QR agent"). They can switch to a plain form at any time, and the page falls back to the form automatically if the AI key is missing or the agent is busy.
-In **Contacts → My QR**, turn the agent on or off and write its instructions (for example "we're hiring a React intern; ask investors about cheque size"). Visitors see what the agent says, so keep private details out. Each QR link is limited to 120 agent messages an hour to keep AI costs bounded. Needs `ANTHROPIC_API_KEY`.
+In **Contacts → My QR**, turn the agent on or off and write its instructions (for example "we're hiring a React intern; ask investors about cheque size"). Visitors see what the agent says, so keep private details out. Each QR link is limited to 120 agent messages an hour to keep AI costs bounded. Uses Claude through Vercel AI Gateway.
 
 ## AI day plan
 When you open **Today**, the AI builds a time-blocked plan for the rest of the day. It works around your meetings, the most urgent deadlines, follow-ups, a learning block from your skill roadmaps, and bill/budget nudges. Add single blocks or the whole plan to your tasks or Google Calendar, or tap **Re-plan**.

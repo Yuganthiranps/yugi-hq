@@ -1,14 +1,11 @@
 import { auth } from "@clerk/nextjs/server";
+import { claude } from "@/lib/ai";
 
-// Thin, signed-in-only proxy to the Anthropic Messages API. The browser runs the
-// tool loop (add_item, add_transaction, add_contact…) so tools write through the
-// same Supabase client and RLS as the rest of the app.
+// Signed-in-only proxy to Claude. The browser runs the tool loop (add_item, add_transaction,
+// add_contact, Gmail/Drive…) so tools write through the same Supabase client and RLS as the app.
 export async function POST(req: Request) {
   const { userId } = await auth();
   if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
-
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return Response.json({ error: "ANTHROPIC_API_KEY is not set" }, { status: 503 });
 
   let body: { system?: unknown; messages?: unknown; tools?: unknown };
   try {
@@ -25,28 +22,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": key,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
-      max_tokens: 1024,
-      system,
-      messages,
-      ...(tools.length ? { tools } : {}),
-    }),
-  });
-
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    return Response.json(
-      { error: data?.error?.message || "Assistant error" },
-      { status: r.status === 429 ? 429 : 502 }
-    );
-  }
-  return Response.json({ content: data.content, stop_reason: data.stop_reason });
+  const r = await claude({ system, messages, tools, max_tokens: 1024 });
+  if (!r.ok) return Response.json({ error: r.error }, { status: r.status });
+  return Response.json({ content: r.content, stop_reason: r.stop_reason });
 }

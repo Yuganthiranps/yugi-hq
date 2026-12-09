@@ -214,7 +214,7 @@ $('#skillForm').addEventListener('submit',async e=>{e.preventDefault();const sk=
   try{const res=await fetch('/api/assistant',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({system:'You design practical, week-by-week learning roadmaps for a college student and startup founder in India. Fit the time budget. Each step: one concrete milestone, the week number it should be done by, one well-known free resource described by name (course, book, docs or channel; no URLs), and an optional mini-project. 6 to 14 steps, ending with a portfolio-worthy project. Return ONLY JSON: {"steps":[{"title":"","week":1,"resource":"","project":""}]}',messages:[{role:'user',content:JSON.stringify({skill:sk.title,goal:sk.goal||null,currentLevel:sk.level,hoursPerWeek:sk.hours,weeksAvailable:weeks})}],tools:[]})});
     const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(res.status===503?'no_key':'x');const txt=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
     sk.steps=cleanSteps(JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1)).steps);if(!sk.steps.length)throw new Error('x');saveSkill(sk)}
-  catch(er){$('#skGo').disabled=false;$('#skMsg').textContent=er.message==='no_key'?'AI isn\'t set up (ANTHROPIC_API_KEY). Use "Create empty" and add steps yourself.':'Couldn\'t build it right now. Try again or create it empty.'}});
+  catch(er){$('#skGo').disabled=false;$('#skMsg').textContent=er.message==='no_key'?'AI isn\'t available right now. Use "Create empty" and add steps yourself.':'Couldn\'t build it right now. Try again or create it empty.'}});
 
 /* ---------- AI day plan ---------- */
 const PK='plan:'+LK;let plan=null,planBusy=false,planErr='',planTried='';
@@ -240,7 +240,7 @@ async function makePlan(force){
     if(!Array.isArray(j.blocks))throw new Error('bad plan');
     plan={headline:String(j.headline||''),tips:(j.tips||[]).slice(0,3).map(String),blocks:j.blocks.slice(0,10).map(b=>({start:/^\d{1,2}:\d{2}$/.test(b.start)?b.start.padStart(5,'0'):'',end:/^\d{1,2}:\d{2}$/.test(b.end)?b.end.padStart(5,'0'):'',title:String(b.title||'').slice(0,90),why:String(b.why||'').slice(0,120),ref:String(b.ref||''),type:String(b.type||'')}))};
     try{localStorage.setItem(PK,JSON.stringify({date:TODAY,plan}))}catch(e){}
-  }catch(e){planErr=e.message==='no_key'?'Add ANTHROPIC_API_KEY to turn on AI planning.':'Couldn\'t make a plan right now.'}
+  }catch(e){planErr=e.message==='no_key'?'AI isn\'t available right now (check AI Gateway credits in Vercel).':'Couldn\'t make a plan right now.'}
   planBusy=false;if(tab==='home')render();
 }
 function planCard(){
@@ -449,7 +449,7 @@ $('#aiForm').addEventListener('submit',async e=>{
       msgs.push({role:'user',content:results});
     }
     out.textContent=text||'Done.';hist.push({role:'assistant',content:out.textContent});
-  }catch(err){out.textContent=err&&err.code==='rate_limited'?'I\'m getting a lot of requests — try again in a minute.':err&&err.code==='no_key'?'The assistant isn\'t set up yet: add ANTHROPIC_API_KEY to the app\'s environment variables.':'Something went wrong. Please try again.'}
+  }catch(err){out.textContent=err&&err.code==='rate_limited'?'I\'m getting a lot of requests — try again in a minute.':err&&err.code==='no_key'?'The AI isn\'t available right now. In Vercel, check AI Gateway (free credits may need a card on file).':'Something went wrong. Please try again.'}
 });
 
 route();

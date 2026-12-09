@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { claude } from "@/lib/ai";
 
 // Public Claude agent behind the QR code. A visitor chats; Claude learns who they are and saves them
 // to the owner's Contacts with the submit_contact database function. It has no other powers.
@@ -49,8 +50,6 @@ export async function POST(req: Request) {
   const c = card as Card;
   if (c.agent_on === false) return Response.json({ error: "agent_off", fallback: true }, { status: 403 });
 
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return Response.json({ error: "agent_unavailable", fallback: true }, { status: 503 });
   const { data: ok } = await sb.rpc("use_agent_quota", { p_token: token });
   if (!ok) return Response.json({ error: "busy", fallback: true }, { status: 429 });
 
@@ -65,14 +64,10 @@ Your job: warmly greet them, learn their name, what they do or are building, the
   let saved = false;
   let text = "";
   for (let step = 0; step < 3; step++) {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5", max_tokens: 500, system, messages: convo, tools: [SAVE_TOOL] }),
-    });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) return Response.json({ error: "agent_error", fallback: true }, { status: 502 });
-    const blocks: { type: string; text?: string; id?: string; name?: string; input?: Record<string, string> }[] = data.content ?? [];
+    const res = await claude({ system, messages: convo, tools: [SAVE_TOOL], max_tokens: 500 });
+    if (!res.ok) return Response.json({ error: "agent_unavailable", fallback: true }, { status: res.status === 429 ? 429 : 503 });
+    const data = { stop_reason: res.stop_reason };
+    const blocks = res.content as { type: string; text?: string; id?: string; name?: string; input?: Record<string, string> }[];
     const t = blocks.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
     if (t) text = t;
     const uses = blocks.filter((b) => b.type === "tool_use");
