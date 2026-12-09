@@ -5,7 +5,7 @@ const FEATURES = [
   ["One-tap Google Calendar", "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"],
   ["Founder network & follow-ups", "M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-.01"],
   ["Budgets, runway & CSV import", "M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H3zM3 7l12-4v4"],
-  ["AI assistant that adds it all for you", "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"],
+  ["QR contact card & smart day plan", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2M18 14h2v2M14 18h2v2h4"],
 ];
 
 /** Red tiger brand panel. With children it shows them beside the panel (sign-in / sign-up);

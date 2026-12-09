@@ -7,8 +7,6 @@ const isPublic = createRouteMatcher([
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/c/(.*)",
-  "/api/connect-agent",
-  "/api/ai-health",
   "/manifest.webmanifest",
   "/icon(.*)",
   "/apple-icon(.*)",
@@ -47,8 +45,8 @@ export default function proxy(req: NextRequest, ev: NextFetchEvent) {
 </main></body></html>`;
     return new NextResponse(html, { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   }
-  // Public QR pages and the QR agent never need a signed-in user: skip Clerk entirely for visitors.
-  if (/^\/c\/|^\/api\/(connect-agent|ai-health)$/.test(req.nextUrl.pathname)) return NextResponse.next();
+  // Public QR pages never need a signed-in user: skip Clerk entirely for visitors.
+  if (/^\/c\//.test(req.nextUrl.pathname)) return NextResponse.next();
   return clerk(req, ev);
 }
 

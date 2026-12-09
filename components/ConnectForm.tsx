@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 
-export type Card = { name?: string; role?: string; company?: string; email?: string; phone?: string; linkedin?: string; note?: string; agent_on?: boolean; agent_brief?: string };
+export type Card = { name?: string; role?: string; company?: string; email?: string; phone?: string; linkedin?: string; note?: string };
 
 const TAGS = ["Founder friend", "Investor", "Mentor", "Advisor", "Customer", "Talent/Hire", "Other"];
 
@@ -20,64 +20,7 @@ function vcard(c: Card) {
   ].filter(Boolean).join("\r\n");
 }
 
-type Msg = { role: "user" | "assistant"; content: string };
-
-function AgentChat({ token, card, onSaved, onFallback }: { token: string; card: Card; onSaved: () => void; onFallback: () => void }) {
-  const first = (card.name || "me").split(" ")[0];
-  const [msgs, setMsgs] = useState<Msg[]>([
-    { role: "assistant", content: `Hi! I'm ${first}'s assistant, made with Claude 🐯 ${first} asked me to say hello and save your details so you two can stay in touch. What's your name, and what are you working on?` },
-  ]);
-  const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // Braces matter: newer browsers return a Promise from scrollIntoView, and React would treat it as a clean-up function.
-    end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
-  }, [msgs, busy]);
-
-  async function send(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const input = e.currentTarget.elements.namedItem("m") as HTMLInputElement;
-    const text = input.value.trim();
-    if (!text || busy) return;
-    input.value = "";
-    const next = [...msgs, { role: "user" as const, content: text.slice(0, 1000) }];
-    setMsgs(next);
-    setBusy(true);
-    try {
-      const r = await fetch("/api/connect-agent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token, messages: next.slice(1), saved }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        if (d.fallback) { onFallback(); return; }
-        throw new Error(d.error || "failed");
-      }
-      setMsgs([...next, { role: "assistant", content: String(d.reply || "") }]);
-      if (d.saved && !saved) { setSaved(true); setTimeout(onSaved, 1800); }
-    } catch {
-      setMsgs([...next, { role: "assistant", content: "Sorry, I lost connection for a moment. Could you send that again?" }]);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div>
-      <div className="chat" aria-live="polite">
-        {msgs.map((m, i) => <div key={i} className={"msg " + (m.role === "user" ? "me" : "ai")}>{m.content}</div>)}
-        {busy && <div className="msg ai typing">typing…</div>}
-        <div ref={end} />
-      </div>
-      <form className="row" onSubmit={send} style={{ marginTop: 10 }}>
-        <input name="m" placeholder={saved ? "Anything else to add?" : "Type your reply…"} maxLength={1000} autoComplete="off" aria-label="Message" />
-        <button className="btn" disabled={busy}>Send</button>
-      </form>
-      <button type="button" className="linkish" onClick={onFallback}>Prefer a form? Fill it in instead</button>
-    </div>
-  );
-}
-
 export default function ConnectForm({ token, card }: { token: string; card: Card }) {
-  const [mode, setMode] = useState<"chat" | "form">(card.agent_on === false ? "form" : "chat");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [err, setErr] = useState("");
   const first = (card.name || "me").split(" ")[0];
@@ -117,12 +60,7 @@ export default function ConnectForm({ token, card }: { token: string; card: Card
     <section className="cx-card">
       <Details card={card} />
       {save}
-      <h2 style={{ marginTop: 22 }}>{mode === "chat" ? `Chat with ${first}'s agent` : `Share your details with ${first}`}</h2>
-      {mode === "chat" ? (
-        <div style={{ marginTop: 12 }}>
-          <AgentChat token={token} card={card} onSaved={() => setState("done")} onFallback={() => setMode("form")} />
-        </div>
-      ) : (
+      <h2 style={{ marginTop: 22 }}>Share your details with {first}</h2>
       <form className="form" onSubmit={submit} style={{ marginTop: 12 }}>
         <input name="name" placeholder="Your full name *" required maxLength={80} autoComplete="name" />
         <div className="two">
@@ -143,7 +81,6 @@ export default function ConnectForm({ token, card }: { token: string; card: Card
         <button className="btn" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send my details"}</button>
         <p className="muted" style={{ fontSize: 13, margin: 0 }}>Only {first} can see what you share.</p>
       </form>
-      )}
     </section>
   );
 }
