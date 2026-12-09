@@ -46,6 +46,8 @@ export default function proxy(req: NextRequest, ev: NextFetchEvent) {
 </main></body></html>`;
     return new NextResponse(html, { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   }
+  // Public QR pages and the QR agent never need a signed-in user: skip Clerk entirely for visitors.
+  if (/^\/c\/|^\/api\/connect-agent$/.test(req.nextUrl.pathname)) return NextResponse.next();
   return clerk(req, ev);
 }
 

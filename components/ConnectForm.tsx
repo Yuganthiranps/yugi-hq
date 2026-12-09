@@ -30,7 +30,10 @@ function AgentChat({ token, card, onSaved, onFallback }: { token: string; card: 
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: "end", behavior: "smooth" }), [msgs, busy]);
+  useEffect(() => {
+    // Braces matter: newer browsers return a Promise from scrollIntoView, and React would treat it as a clean-up function.
+    end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [msgs, busy]);
 
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -132,7 +135,7 @@ export default function ConnectForm({ token, card }: { token: string; card: Card
         </div>
         <input name="linkedin" placeholder="LinkedIn URL or username" maxLength={200} autoCapitalize="off" />
         <select name="tag" defaultValue="Founder friend" aria-label="I am a">
-          {TAGS.map((t) => <option key={t} value={t}>{t === "Founder friend" ? "I'm a founder" : t === "Talent/Hire" ? "Looking for a role" : `I'm ${/^[AEIOU]/.test(t) ? "an" : "a"} ${t.toLowerCase()}`}</option>)}
+          {TAGS.map((t) => <option key={t} value={t}>{t === "Founder friend" ? "I'm a founder" : t === "Talent/Hire" ? "Looking for a role" : t === "Other" ? "Something else" : `I'm ${/^[AEIOU]/.test(t) ? "an" : "a"} ${t.toLowerCase()}`}</option>)}
         </select>
         <input name="met" placeholder="Where did we meet? (optional)" maxLength={80} />
         <textarea name="note" rows={3} placeholder="What are you building? How can we help each other?" maxLength={600} />
