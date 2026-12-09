@@ -130,3 +130,24 @@ revoke all on function public.get_contact_card(text) from public;
 revoke all on function public.submit_contact(text, jsonb) from public;
 grant execute on function public.get_contact_card(text) to anon, authenticated;
 grant execute on function public.submit_contact(text, jsonb) to anon, authenticated;
+
+-- ============================================================
+-- Claude QR agent: hourly message budget per QR link (max 120 messages/hour).
+-- ============================================================
+create table if not exists public.agent_usage (
+  token text not null, hour timestamptz not null, n int not null default 0, primary key (token, hour)
+);
+alter table public.agent_usage enable row level security;
+create or replace function public.use_agent_quota(p_token text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare v_n int; v_on boolean;
+begin
+  select coalesce((l.card->>'agent_on')::boolean, true) into v_on from public.contact_links l where l.token = p_token and l.active;
+  if v_on is null or v_on = false then return false; end if;
+  insert into public.agent_usage (token, hour, n) values (p_token, date_trunc('hour', now()), 1)
+  on conflict (token, hour) do update set n = public.agent_usage.n + 1 returning n into v_n;
+  delete from public.agent_usage where hour < now() - interval '2 days';
+  return v_n <= 120;
+end; $$;
+revoke all on function public.use_agent_quota(text) from public;
+grant execute on function public.use_agent_quota(text) to anon, authenticated;

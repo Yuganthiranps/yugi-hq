@@ -63,6 +63,10 @@ Email and file text that the assistant reads is sent to Anthropic's API to write
 ## QR contact card
 **Contacts → My QR** shows your personal QR code. People scan it, see your card (only the fields you fill in), can save your contact to their phone, and send theirs. Their details land in your Contacts with a follow-up in 2 days, and the app tells you how many new ones arrived. **Turn off this QR & make a new one** stops the old code working. The public page is `/c/<token>`.
 
+## Claude QR agent
+When someone scans your QR, a Claude agent chats with them for you: it says hello, learns who they are, what they're building and how to reach them, answers simple questions from your card, and saves them to your Contacts with a short summary ("Chatted with your QR agent"). They can switch to a plain form at any time, and the page falls back to the form automatically if the AI key is missing or the agent is busy.
+In **Contacts → My QR**, turn the agent on or off and write its instructions (for example "we're hiring a React intern; ask investors about cheque size"). Visitors see what the agent says, so keep private details out. Each QR link is limited to 120 agent messages an hour to keep AI costs bounded. Needs `ANTHROPIC_API_KEY`.
+
 ## AI day plan
 When you open **Today**, the AI builds a time-blocked plan for the rest of the day. It works around your meetings, the most urgent deadlines, follow-ups, a learning block from your skill roadmaps, and bill/budget nudges. Add single blocks or the whole plan to your tasks or Google Calendar, or tap **Re-plan**.
 

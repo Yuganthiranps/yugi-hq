@@ -7,6 +7,7 @@ const isPublic = createRouteMatcher([
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/c/(.*)",
+  "/api/connect-agent",
   "/manifest.webmanifest",
   "/icon(.*)",
   "/apple-icon(.*)",
